@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hören und Schreiben</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fffdf9;--ink:#2b2a33;--mute:#7b7885;--accent:#3f6f78;--accent-ink:#fff;--ok:#4a8a5c;--bad:#b4533f;--line:#e3ddd2;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1d22;--card:#25282f;--ink:#ece9e2;--mute:#9a98a3;--accent:#6fa6b0;--accent-ink:#14171a;--ok:#7bc08d;--bad:#e08a75;--line:#383c45}}
+:root[data-theme="dark"]{--bg:#1b1d22;--card:#25282f;--ink:#ece9e2;--mute:#9a98a3;--accent:#6fa6b0;--accent-ink:#14171a;--ok:#7bc08d;--bad:#e08a75;--line:#383c45}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Iowan Old Style",serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:520px;padding:28px 20px 32px;display:flex;flex-direction:column;gap:22px}
+h1{font-size:1.5rem;font-weight:600;margin:0;letter-spacing:.2px}
+.sub{color:var(--mute);font-family:system-ui,sans-serif;font-size:.9rem;margin-top:4px}
+.levels{display:flex;flex-direction:column;gap:12px}
+.lvl{font:inherit;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px 18px;cursor:pointer}
+.lvl b{display:block;font-size:1.1rem;margin-bottom:3px}
+.lvl span{font-family:system-ui,sans-serif;font-size:.88rem;color:var(--mute)}
+.lvl:hover,.lvl:focus-visible{border-color:var(--accent);outline:none}
+.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;font-family:system-ui,sans-serif;font-size:.9rem;color:var(--mute)}
+.link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:4px 0}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.stage{display:flex;justify-content:center;padding:18px 0 6px}
+.bubble{position:relative;width:210px;height:150px;border-radius:50% / 55%;background:var(--card);border:2px solid var(--accent);color:var(--accent);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s;font:inherit}
+.bubble:active{transform:scale(.96)}
+.bubble::after{content:"";position:absolute;bottom:-16px;left:48px;width:26px;height:26px;background:var(--card);border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:skewX(-25deg) rotate(35deg);border-bottom-right-radius:6px}
+.bubble svg{width:54px;height:54px;position:relative;z-index:1}
+.bubble.talk svg{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.hint{text-align:center;color:var(--mute);font-family:system-ui,sans-serif;font-size:.88rem;margin-top:-6px}
+form{display:flex;flex-direction:column;gap:12px}
+input{font:inherit;font-size:1.5rem;text-align:center;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%;outline:none}
+input:focus{border-color:var(--accent)}
+input.bad{border-color:var(--bad)}
+input.good{border-color:var(--ok);color:var(--ok)}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.btn{font:inherit;font-family:system-ui,sans-serif;font-weight:600;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:14px;font-size:1rem;cursor:pointer}
+.btn{transition:background .2s,color .2s}
+.btn.sol{background:#d39a47;color:#2b2a33}
+.btn.nxt{background:var(--ok);color:var(--accent-ink)}
+.msg{min-height:1.3em;text-align:center;font-family:system-ui,sans-serif;font-size:.92rem;color:var(--mute)}
+.result{text-align:center;display:flex;flex-direction:column;gap:14px;padding-top:24px}
+.big{font-size:2.6rem;color:var(--accent)}
+footer{font-family:system-ui,sans-serif;font-size:.8rem;color:var(--mute);display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+select{font:inherit;font-size:.8rem;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px;max-width:200px}
+@media (prefers-reduced-motion:reduce){.bubble.talk svg,.shake{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>Hören und Schreiben</h1>
+    <p class="sub">Tippen Sie auf die Sprechblase, hören Sie das Wort und schreiben Sie es auf.</p>
+    <div class="levels" style="margin-top:20px">
+      <button class="lvl" data-l="1"><b>Stufe 1</b></button>
+      <button class="lvl" data-l="2"><b>Stufe 2</b></button>
+      <button class="lvl" data-l="3"><b>Stufe 3</b></button>
+    </div>
+  </section>
+
+  <section id="game" class="hidden" style="display:flex;flex-direction:column;gap:22px">
+    <div class="top"><button class="link" id="back">‹ Stufen</button><span id="count"></span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="stage">
+      <button class="bubble" id="bubble" aria-label="Wort anhören">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/></svg>
+      </button>
+    </div>
+    <div class="hint">Das Wort wird automatisch gesprochen. Zum Wiederholen antippen, so oft Sie möchten</div>
+    <form id="form" autocomplete="off">
+      <input id="inp" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Wort eingeben" placeholder="Wort eingeben">
+      <button class="btn" id="main" type="submit">Prüfen</button>
+      <div class="msg" id="msg"></div>
+    </form>
+  </section>
+
+  <section id="end" class="result hidden">
+    <div class="big" id="score"></div>
+    <div id="endtxt"></div>
+    <button class="btn" id="again">Nochmal</button>
+    <button class="link" id="home2">Andere Stufe wählen</button>
+  </section>
+
+  <footer>Stimme: <select id="voice" aria-label="Stimme"></select></footer>
+</main>
+
+<script>
+const WORDS={
+1:["Oma","Opa","Mama","Papa","Wal","Los","Maus","Haus","Lama","Sofa","Kino","Kiwi","las","Buch"],
+2:["Ein","Baum","Auto","Buch","Fisch","Tisch","Oma","Opa","Hut","Tor","Limo","Kino","Rose","Hose","Nase","Dose","Lupe","Rabe","Haube","Haut","Bein","Ton","Auge","Tür","Bauch","Kiwi","Kilo","leben","Löwe","Minute","Monat","Rakete","Regal","Melone","Müde","Telefon","Kochen","Kuchen"],
+3:["Brot","Frosch","Ring","Blume","Beruf","Klara","Ferien","Freude","freuen","Last","Lastwagen","Stunde","Zeit","Drei","Fünf","Schrank","Plan","Puls","Zitrone","Traube","Apfel","Kirsche","traurig","wütend","lang","Traum","braun","blau","grün","Pflanze","Tulpe"],
+};
+const N=15;
+const $=id=>document.getElementById(id);
+let mode="check",level=1,queue=[],idx=0,firstTry=0,failedCurrent=false,wrong=0,voices=[],voiceName=null;
+
+/* Stimme */
+function loadVoices(){
+  voices=(speechSynthesis.getVoices()||[]).filter(v=>/^de/i.test(v.lang));
+  const score=v=>(/natural|online|premium|enhanced|neural/i.test(v.name)?10:0)+(/google/i.test(v.name)?4:0)+(/de[-_]CH/i.test(v.lang)?2:0)+(/de[-_]DE/i.test(v.lang)?1:0)+(v.localService?0:1);
+  voices.sort((a,b)=>score(b)-score(a));
+  const sel=$("voice");sel.innerHTML="";
+  voices.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name;sel.appendChild(o)});
+  if(!voices.length){const o=document.createElement("option");o.textContent="Standard";sel.appendChild(o)}
+  if(voiceName&&voices.some(v=>v.name===voiceName))sel.value=voiceName;else voiceName=voices[0]&&voices[0].name;
+}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+$("voice").onchange=e=>{voiceName=e.target.value;speak()};
+function speak(){
+  if(!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(queue[idx]);
+  u.lang="de-DE";u.rate=.9;
+  const v=voices.find(v=>v.name===voiceName);if(v){u.voice=v;u.lang=v.lang}
+  const b=$("bubble");b.classList.add("talk");
+  u.onend=u.onerror=()=>b.classList.remove("talk");
+  speechSynthesis.speak(u);
+}
+
+/* Spiel */
+const show=id=>["home","game","end"].forEach(s=>{const e=$(s);e.classList.toggle("hidden",s!==id);if(s==="game")e.style.display=s===id?"flex":"none"});
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(l){
+  level=l;queue=shuffle(WORDS[l]).slice(0,N);idx=0;firstTry=0;
+  show("game");next(true);
+}
+function next(first){
+  const inp=$("inp");
+  if(!first)idx++;
+  if(idx>=queue.length)return finish();
+  failedCurrent=false;wrong=0;setMode("check");
+  $("count").textContent=(idx+1)+" von "+queue.length;
+  $("bar").style.width=(idx/queue.length*100)+"%";
+  $("msg").textContent="";inp.value="";inp.className="";inp.disabled=false;
+  inp.focus({preventScroll:true});
+  setTimeout(speak,350);
+}
+function finish(){
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  $("bar").style.width="100%";
+  $("score").textContent=firstTry+" von "+queue.length;
+  $("endtxt").textContent=firstTry===queue.length?"Alle Wörter gleich beim ersten Versuch richtig geschrieben.":"Wörter beim ersten Versuch richtig geschrieben.";
+  show("end");
+}
+function setMode(m){mode=m;const b=$("main");b.className="btn"+(m==="solution"?" sol":m==="next"?" nxt":"");b.textContent=m==="solution"?"Lösung":m==="next"?"Weiter":"Prüfen"}
+$("bubble").onclick=speak;
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  if(mode==="next"){next(false);return}
+  const inp=$("inp"),val=inp.value.trim(),target=queue[idx];
+  const ok=val.toLowerCase()===target.toLowerCase();
+  if(mode==="solution"&&!ok){inp.value=target;inp.className="good";inp.disabled=true;$("msg").textContent="Das ist das Wort.";setMode("next");$("main").focus();return}
+  if(!val||inp.disabled)return;
+  if(ok){
+    if(!failedCurrent)firstTry++;
+    inp.value=target;inp.className="good";inp.disabled=true;
+    $("msg").textContent="Richtig";
+    setTimeout(()=>next(false),800);
+  }else{
+    failedCurrent=true;wrong++;
+    if(wrong>=3)setMode("solution");
+    inp.className="bad";
+    inp.classList.remove("shake");void inp.offsetWidth;inp.classList.add("shake");
+    $("msg").textContent="Noch nicht ganz. Hören Sie nochmals zu und versuchen Sie es erneut.";
+    inp.select();
+  }
+};
+document.querySelectorAll(".lvl").forEach(b=>b.onclick=()=>start(+b.dataset.l));
+$("back").onclick=$("home2").onclick=()=>{if("speechSynthesis" in window)speechSynthesis.cancel();show("home")};
+$("again").onclick=()=>start(level);
+show("home");
+</script>
+</body>
+</html>
