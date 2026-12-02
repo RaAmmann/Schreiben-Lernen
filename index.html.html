@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Welches Bild passt nicht?</title>
+<style>
+:root{--bg:#e6f3ff;--fg:#1d2b4f;--card:#ffffff;--line:#b9d6f5;--sun:#ffc533;--sunfg:#3a2a00;--ok:#2fa56b;--no:#e2763f;--bub:#ffffff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#15223d;--fg:#eaf2ff;--card:#223458;--line:#3d5688;--bub:#223458}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#15223d;--fg:#eaf2ff;--card:#223458;--line:#3d5688;--bub:#223458}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:'Baloo 2','Trebuchet MS',system-ui,sans-serif;font-size:20px;display:flex;flex-direction:column;align-items:center}
+main{width:100%;max-width:640px;padding:16px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+h1{font-size:clamp(28px,7vw,44px);margin:0;text-align:center;line-height:1.1}
+.stars{font-size:26px;min-height:34px}
+button{font:inherit;cursor:pointer;border:0;border-radius:18px;padding:14px 28px;background:var(--sun);color:var(--sunfg);font-weight:700;font-size:1.1em;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+button:focus-visible{outline:4px solid var(--fg);outline-offset:3px}
+button.big{font-size:2em;padding:22px 56px}
+button.ok{background:var(--ok);color:#fff}
+button.no{background:var(--no);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.card{aspect-ratio:1;font-size:clamp(56px,20vw,110px);background:var(--card);border:4px solid var(--line);border-radius:26px;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:none;color:inherit}
+.card.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,var(--card))}
+.card.dim{opacity:.45}
+.card.shake{animation:sh .4s}
+@keyframes sh{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.bubble{position:relative;background:var(--bub);border:4px solid var(--line);border-radius:28px;padding:18px 22px;text-align:center;width:100%}
+.bubble:before{content:"";position:absolute;top:-16px;left:50%;margin-left:-14px;border:14px solid transparent;border-top:0;border-bottom-color:var(--line)}
+.bubble .three{font-size:40px;letter-spacing:6px}
+.bubble p{margin:6px 0 12px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hidden{display:none}
+button:disabled{opacity:.5;cursor:default}
+.spark{position:fixed;left:50%;top:38%;pointer-events:none;z-index:50;animation:fly 2.4s ease-out both}
+@keyframes fly{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1);opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+.chip{background:var(--card);border:3px solid var(--line);border-radius:999px;padding:4px 16px;cursor:pointer;font-size:.95em}
+.chip input{width:20px;height:20px;vertical-align:-3px;accent-color:var(--ok);margin-right:6px}
+@media (prefers-reduced-motion:reduce){.card.shake{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="stars" id="stars" aria-live="polite"></div>
+  <button id="menu" class="hidden" style="font-size:.8em;padding:6px 14px">Auswahl ändern</button>
+
+  <section id="start" style="text-align:center">
+    <h1>Welches Bild passt nicht?</h1>
+    <p>Finde das Bild, das nicht dazugehört.</p>
+    <p style="margin-bottom:0">Ablenker:</p>
+    <div class="chips"><label class="chip"><input type="radio" name="d" id="dfar" checked>Einfach (anderer Bereich)</label><label class="chip"><input type="radio" name="d" id="dnear">Schwierig (ähnlicher Bereich)</label></div>
+    <p style="margin-bottom:0">Kategorien wählen:</p>
+    <div class="chips" id="chips"></div>
+    <p id="hint" style="min-height:1.5em;margin:0 0 10px"></p>
+    <div class="row hidden" id="vrow" style="margin-bottom:14px;font-size:.8em;align-items:center"><label>Stimme: <select id="voice" style="font:inherit;max-width:60vw"></select></label><button id="vtest" style="font-size:1em;padding:6px 14px">Testen</button></div>
+    <button class="big" id="go">Start</button>
+  </section>
+
+  <section id="game" class="hidden" style="width:100%">
+    <div class="grid" id="grid"></div>
+    <div class="bubble hidden" id="bubble" style="margin-top:28px">
+      <div class="three" id="three"></div>
+      <p id="q">Wie heisst der Oberbegriff?</p>
+      <div class="row" id="judge">
+        <button class="ok" id="right">✓ Weiss ich</button>
+        <button class="no" id="again">? Weiss ich nicht</button>
+      </div>
+      <p id="say" class="hidden"></p>
+      <div class="row"><button id="next" class="hidden">Nächste Runde</button></div>
+    </div>
+  </section>
+<section id="result" class="hidden" style="text-align:center;width:100%">
+    <h1>Geschafft! 🎉</h1>
+    <p id="score" style="font-size:1.6em;margin:8px 0"></p>
+    <p id="sub"></p>
+    <div class="row"><button id="again2">Nochmal spielen</button><button id="menu2">Auswahl ändern</button></div>
+  </section>
+</main>
+
+<script>
+// Hier können Kategorien ergänzt werden: n = Oberbegriff (wird vorgesprochen), e = Bilder
+var CATS=[
+ {n:'Früchte',e:['🍎','🍌','🍇','🍓','🍒','🍉']},
+ {n:'Gemüse',e:['🥕','🌽','🥦','🥒','🧅','🥔']},
+ {n:'Getränke',e:['🥛','🧃','🥤','🍵','☕','🍼']},
+ {n:'Möbel',e:['🛏️','🪑','🛋️','🚪','🪞','🗄️']},
+ {n:'Kleidungsstücke',e:['👕','👖','🧦','🧥','👗','🧢']},
+ {n:'Körperteile',e:['👂','👁️','👃','👄','✋','🦶']},
+ {n:'Fahrzeuge',e:['🚗','🚌','🚲','✈️','🚂','🚢']},
+ {n:'Pflanzen',e:['🌹','🌻','🌷','🌲','🌵','🍀']},
+ {n:'Tiere',e:['🐶','🐱','🐴','🐮','🐷','🐰']},
+ {n:'Zimmer',e:['🛁','🚽','🍳','🧺','🚿','🧹']},
+ {n:'Schreibzeug',e:['✏️','✂️','📎','🖊️','📌','📒']},
+ {n:'Farben',e:['🔴','🟡','🟢','🔵','🟠','🟣']},
+ {n:'Werkzeuge',e:['🔨','🪚','🔧','🪛','🪓','⛏️']},
+ {n:'Musikinstrumente',e:['🎸','🥁','🎺','🎻','🎹','🪗']},
+ {n:'Spielzeug',e:['🧸','🪀','🧩','🪁','🎲','🪆']}
+];
+// Bereiche: gleicher Buchstabe = semantisch nah (schwieriger Ablenker), verschieden = entfernt (einfacher Ablenker)
+var GRP={'Früchte':'e','Gemüse':'e','Getränke':'e','Möbel':'w','Zimmer':'w','Kleidungsstücke':'k','Körperteile':'k','Tiere':'n','Pflanzen':'n','Fahrzeuge':'v','Schreibzeug':'s','Werkzeuge':'s','Musikinstrumente':'f','Spielzeug':'f','Farben':'c'};
+var $=function(i){return document.getElementById(i)};
+var N=20,ok=0,bad=0,rnd=0,cur=null,last=-1,ac=null,timers=[];
+function shuffle(a){return a.map(function(v){return [Math.random(),v]}).sort(function(x,y){return x[0]-y[0]}).map(function(x){return x[1]})}
+function pling(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  [880,1320].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*0.12;
+    o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.35,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.7);
+    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+0.75)})}catch(e){}
+}
+var AUDIO={}; // Kategorie -> Audiodatei (data-URI), sobald eigene Aufnahmen eingebaut sind
+function deVoices(){return window.speechSynthesis?speechSynthesis.getVoices().filter(function(x){return /^de/i.test(x.lang)}):[]}
+function rank(v){var s=0;if(/natural|neural|premium|enhanced|online/i.test(v.name))s+=10;if(/google/i.test(v.name))s+=4;if(/^de-?CH/i.test(v.lang))s+=2;if(/^de-?DE/i.test(v.lang))s+=1;return s}
+function best(){var sel=$('voice')&&$('voice').value,v=deVoices();if(sel){var m=v.filter(function(x){return x.name===sel})[0];if(m)return m}return v.sort(function(a,b){return rank(b)-rank(a)})[0]}
+function speak(text,done){
+  if(AUDIO[text]){var a=new Audio(AUDIO[text]);a.onended=done;a.onerror=done;a.play().catch(done);return}
+  var ss=window.speechSynthesis;
+  if(!ss){setTimeout(done,1500);return}
+  ss.cancel();
+  var u=new SpeechSynthesisUtterance(text);
+  var ch=best();
+  if(ch){u.voice=ch;u.lang=ch.lang}else{u.lang='de-DE'}
+  u.rate=1.0;u.onend=done;u.onerror=done;ss.speak(u);
+}
+function later(fn,ms){timers.push(setTimeout(fn,ms))}
+function clearAll(){timers.forEach(clearTimeout);timers=[];if(window.speechSynthesis)speechSynthesis.cancel()}
+function renderStars(){$('stars').textContent='Runde '+rnd+' von '+N+(ok?'   ⭐ '+ok:'')}
+function note(f,t,d,v){var o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+0.05)}
+function fanfare(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  var t0=ac.currentTime+0.05,F=[523.25,659.25,783.99,1046.5];
+  F.forEach(function(f,i){note(f,t0+i*0.13,0.5,0.14)});
+  F.forEach(function(f){note(f,t0+0.6,1.6,0.08)})}catch(e){}}
+function burst(){if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  var S=['⭐','✨','🌟','💫','🎉','🎊'];
+  for(var k=0;k<44;k++){var s=document.createElement('span');s.className='spark';s.textContent=S[k%S.length];
+    var a=Math.random()*Math.PI*2,d=120+Math.random()*Math.min(innerWidth,700)*0.5;
+    s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',(Math.sin(a)*d+120)+'px');s.style.setProperty('--r',(Math.random()*720-360)+'deg');
+    s.style.fontSize=(20+Math.random()*26)+'px';s.style.animationDelay=(Math.random()*0.5)+'s';
+    document.body.appendChild(s);setTimeout(function(x){x.remove()},3200,s)}}
+function setNext(){$('next').textContent=rnd>=N?'Auswertung ansehen':'Nächste Runde'}
+function finish(){clearAll();$('game').classList.add('hidden');$('menu').classList.add('hidden');$('stars').textContent='';$('result').classList.remove('hidden');
+  $('score').textContent='✓ Richtig: '+ok+'     ✗ Falsch: '+bad;
+  $('sub').textContent=ok>=N*0.8?'Super gemacht!':ok>=N*0.5?'Gut gemacht, weiter so!':'Du hast tapfer geübt. Beim nächsten Mal klappt es noch besser!';fanfare();burst()}
+function active(){var r=[];CATS.forEach(function(c,k){if($('c'+k).checked)r.push(k)});return r}
+function near(){return $('dnear').checked}
+function pairs(A,nr){var all=[],m=[];A.forEach(function(a){A.forEach(function(b){if(a===b)return;all.push([a,b]);if((GRP[CATS[a].n]===GRP[CATS[b].n])===nr)m.push([a,b])})});return m.length?m:all}
+function upd(){var A=active(),n=A.length,msg='';$('go').disabled=n<2;
+  if(n<2)msg='Bitte mindestens zwei Kategorien wählen.';
+  else if(pairs(A,near()).every(function(p){return (GRP[CATS[p[0]].n]===GRP[CATS[p[1]].n])!==near()}))msg=near()?'Keine ähnlichen Kategorien gewählt: Es werden andere gemischt.':'Alle gewählten Kategorien sind ähnlich: Es werden trotzdem welche gemischt.';
+  $('hint').textContent=msg}
+$('dnear').onchange=$('dfar').onchange=upd;
+CATS.forEach(function(c,k){var l=document.createElement('label');l.className='chip';l.innerHTML='<input type="checkbox" id="c'+k+'" checked>'+c.n;$('chips').appendChild(l);l.firstChild.onchange=upd});
+function newRound(){
+  clearAll();rnd++;renderStars();
+  var P=pairs(active(),near());
+  var Q=P.filter(function(p){return p[0]!==last});if(Q.length)P=Q;
+  var pr=P[Math.floor(Math.random()*P.length)],i=pr[0],j=pr[1];last=i;
+  var three=shuffle(CATS[i].e).slice(0,3),odd=shuffle(CATS[j].e)[0];
+  cur={cat:CATS[i].n,odd:odd,three:three};
+  $('bubble').classList.add('hidden');$('say').classList.add('hidden');$('next').classList.add('hidden');$('judge').classList.remove('hidden');
+  var g=$('grid');g.innerHTML='';
+  shuffle(three.concat(odd)).forEach(function(e){
+    var b=document.createElement('button');b.className='card';b.textContent=e;b.setAttribute('aria-label','Bild');
+    b.onclick=function(){pick(b,e)};g.appendChild(b)});
+}
+function pick(b,e){
+  if(!cur||cur.done)return;
+  if(e!==cur.odd){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}
+  cur.done=true;
+  Array.prototype.forEach.call($('grid').children,function(c){c.classList.add(c===b?'hit':'dim')});
+  $('three').textContent=cur.three.join(' ');
+  $('bubble').classList.remove('hidden');
+  $('bubble').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+$('right').onclick=function(){
+  pling();ok++;renderStars();setNext();
+  $('judge').classList.add('hidden');$('next').classList.remove('hidden');
+};
+$('again').onclick=function(){
+  bad++;setNext();clearAll();
+  $('judge').classList.add('hidden');
+  var s=$('say');s.classList.remove('hidden');s.textContent='🔊 Hör gut zu …';
+  speak(cur.cat,function(){
+    s.textContent='🗣️ Jetzt du! Sag es nach.';
+    later(function(){
+      s.textContent='🔊 Noch einmal …';
+      speak(cur.cat,function(){s.textContent='';$('next').classList.remove('hidden')});
+    },3500);
+  });
+};
+$('next').onclick=function(){if(rnd>=N)finish();else newRound()};
+$('again2').onclick=function(){$('result').classList.add('hidden');$('game').classList.remove('hidden');$('menu').classList.remove('hidden');ok=bad=rnd=0;newRound()};
+$('menu2').onclick=function(){$('result').classList.add('hidden');$('start').classList.remove('hidden')};
+function fillVoices(){var s=$('voice'),v=deVoices().sort(function(a,b){return rank(b)-rank(a)});s.innerHTML='';v.forEach(function(x){var o=document.createElement('option');o.value=x.name;o.textContent=x.name+' ('+x.lang+')';s.appendChild(o)});$('vrow').classList.toggle('hidden',!v.length)}
+if(window.speechSynthesis){speechSynthesis.onvoiceschanged=fillVoices}
+fillVoices();
+$('vtest').onclick=function(){clearAll();speak('Musikinstrumente',function(){})};
+$('go').onclick=function(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  if(window.speechSynthesis)speechSynthesis.getVoices();
+  $('start').classList.add('hidden');$('game').classList.remove('hidden');$('menu').classList.remove('hidden');ok=bad=rnd=0;newRound();
+};
+$('menu').onclick=function(){clearAll();$('game').classList.add('hidden');$('menu').classList.add('hidden');$('start').classList.remove('hidden')};
+</script>
+</body>
+</html>
